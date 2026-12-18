@@ -416,8 +416,8 @@ if(!red)(function f(t){if(!hov){tx=70+10*Math.sin(t/3800);ty=36+12*Math.cos(t/47
 })();</script>
 <script>(function(){var c=document.getElementById('hxav');if(!c)return;var im=document.querySelectorAll('#speakers .fr2 img');for(var i=0;i<im.length&&c.children.length<4;i++){var n=im[i].cloneNode(false);n.removeAttribute('class');n.alt='';c.appendChild(n)}})();</script>
 <script>(function(){
-/* Same Google Apps Script web app as the 2026 ticket and call forms: one row per request in the sheet. */
-var EP="https://script.google.com/macros/s/AKfycbyAH-N10yKJEsr-v8uNuG0Z09xAahgK8TBCEoeTtbIvPrOrvvVZIY6IQzaF97g9QqMkVw/exec";
+/* Google Apps Script web app (apps-script/Code.gs): one row per request in the sheet "Dubai Mastermind requests". */
+var EP="https://script.google.com/macros/s/AKfycbw9fCx0ExWhVT9bjbB51V2Ib9isPkPQYFfziGI7Hgy4o6pUN0gSGc-2fEESmmiwadG_vw/exec";
 var f=document.getElementById('rf');if(!f)return;
 var er=document.getElementById('rerr'),b=document.getElementById('rb'),ok=document.getElementById('rok'),sec=document.getElementById('reserve');
 function isDubai(){return /^Dubai/.test(f.ev.value)}
@@ -431,14 +431,17 @@ if(!first||!last){er.textContent='Please enter your first and last name.';return
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){er.textContent='Please enter a valid email address.';return}
 if(num.length<6){er.textContent='Please enter a valid phone number.';return}
 er.textContent='';b.disabled=true;b.textContent='One moment...';
-var p={ticket:(dub?'Early bird: ':'Info request: ')+ev,first:first,last:last,email:email,phone:f.cc.value+' '+num,submitted:new Date().toISOString(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,8)},q=new URLSearchParams(p).toString(),done=0;
+var p={ticket:(dub?'Early bird: ':'Info request: ')+ev,first:first,last:last,email:email,phone:f.cc.value+' '+num,submitted:new Date().toISOString(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,8)},done=0,over=0;
 function fin(){if(done)return;done=1;
 [].forEach.call(f.querySelectorAll('label,button,.f2,.ap,.err'),function(x){x.hidden=true});
 ok.querySelector('b').textContent=dub?'Your spot is saved.':'Thank you, '+first+'.';
 ok.querySelector('span').textContent=dub?'We will be in touch with the early bird price and the dates for November 2027.':'We will be in touch with the details for '+ev.replace(' · ',' in ')+'.';
 ok.hidden=false;
 if(window.fbq)try{fbq('track','Lead',{content_name:p.ticket})}catch(x){}}
-try{fetch(EP,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:q,keepalive:true})}catch(x){}
-var i=new Image();i.onload=i.onerror=function(){setTimeout(fin,300)};i.src=EP+'?'+q;setTimeout(fin,3000)});
+/* Thank you only once the sheet confirms the row. Asking twice is safe: the script keeps one row per id. */
+function send(){return fetch(EP,{method:'POST',body:new URLSearchParams(p),keepalive:true}).then(function(r){return r.json()}).then(function(o){if(!o||o.ok!==true)throw new Error('not saved');fin()})}
+function fail(){if(done||over)return;over=1;er.textContent='Your request did not go through. Please try again, or message @stevexai on Instagram.';b.disabled=false;lab()}
+var slow=setTimeout(function(){if(!done)send().catch(function(){})},8000);
+send().catch(function(){clearTimeout(slow);return send()}).catch(fail);setTimeout(fail,20000)});
 })();</script>
 </body></html>
